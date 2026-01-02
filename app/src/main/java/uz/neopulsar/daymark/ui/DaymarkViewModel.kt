@@ -18,8 +18,12 @@ import uz.neopulsar.daymark.mvi.DaymarkEffect
 import uz.neopulsar.daymark.mvi.DaymarkIntent
 import uz.neopulsar.daymark.mvi.DaymarkReducer
 import uz.neopulsar.daymark.mvi.DaymarkState
+import uz.neopulsar.daymark.worker.ReminderScheduler
 
-class DaymarkViewModel(private val repository: DaymarkPrefsDataSource) : ViewModel() {
+class DaymarkViewModel(
+        private val applicationContext: Context,
+        private val repository: DaymarkPrefsDataSource
+) : ViewModel() {
 
     private val _state = MutableStateFlow(DaymarkState())
     val state: StateFlow<DaymarkState> = _state.asStateFlow()
@@ -28,32 +32,27 @@ class DaymarkViewModel(private val repository: DaymarkPrefsDataSource) : ViewMod
     val effect = _effect.receiveAsFlow()
 
     fun processIntent(intent: DaymarkIntent) {
-        // 1. Handle side-effects that need to happen BEFORE or INSTEAD of reduction
-        // (None for now, all logic in reducer or post-reduction)
-
-        // 2. Reduce state
         val currentState = _state.value
         val newState = DaymarkReducer.reduce(currentState, intent)
-
-        // 3. Update state
         _state.value = newState
 
-        // 4. Handle side-effects AFTER reduction
         viewModelScope.launch {
             when (intent) {
                 is DaymarkIntent.AppLaunched -> {
-                    // Trigger load from disk
                     val persisted = repository.persistedData.first()
+                    // Schedule (or re-schedule) if needed on load
+                    if (persisted.reminderEnabled && persisted.reminderTime != null) {
+                        ReminderScheduler.scheduleReminder(
+                                applicationContext,
+                                persisted.reminderTime
+                        )
+                    }
                     processIntent(DaymarkIntent.StateLoaded(persisted, intent.currentDate))
                 }
                 is DaymarkIntent.StateLoaded -> {
-                    // State is hydrated, nothing more to do
+                    // No-op
                 }
                 else -> {
-                    // Check if we need to save.
-                    // We save on specific intents to be safe and explicit, or we could diff the
-                    // state.
-                    // Diffing specific fields is safer for "minimal writes".
                     if (shouldPersist(currentState, newState)) {
                         repository.save(
                                 DaymarkPersisted(
@@ -65,6 +64,22 @@ class DaymarkViewModel(private val repository: DaymarkPrefsDataSource) : ViewMod
                                         reminderTime = newState.reminderTime
                                 )
                         )
+
+                        // Handle side effects for reminders
+                        if (newState.reminderEnabled && newState.reminderTime != null) {
+                            if (currentState.reminderTime != newState.reminderTime ||
+                                            !currentState.reminderEnabled
+                            ) {
+                                ReminderScheduler.scheduleReminder(
+                                        applicationContext,
+                                        newState.reminderTime
+                                )
+                            }
+                        } else {
+                            if (currentState.reminderEnabled) {
+                                ReminderScheduler.cancelReminder(applicationContext)
+                            }
+                        }
                     }
                 }
             }
@@ -90,7 +105,7 @@ class DaymarkViewModel(private val repository: DaymarkPrefsDataSource) : ViewMod
                     ): T {
                         val appContext = context.applicationContext
                         val repository = DaymarkPrefsDataSource(appContext)
-                        return DaymarkViewModel(repository) as T
+                        return DaymarkViewModel(appContext, repository) as T
                     }
                 }
     }
