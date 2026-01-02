@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import uz.neopulsar.daymark.mvi.DaymarkIntent
@@ -44,68 +46,136 @@ fun DaymarkScreen() {
 
 @Composable
 fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
-        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+        Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.background
+        ) { innerPadding ->
                 Column(
                         modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                        // Habit Title
+                        // Habit Title (Top Header)
+                        Spacer(modifier = Modifier.height(32.dp))
                         Text(
                                 text = state.habitTitle,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.secondary,
+                                style =
+                                        MaterialTheme.typography.titleLarge.copy(
+                                                fontWeight =
+                                                        androidx.compose.ui.text.font.FontWeight
+                                                                .Medium
+                                        ),
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                                 textAlign = TextAlign.Center
                         )
 
-                        Spacer(modifier = Modifier.height(48.dp))
+                        // Center Content: Streak Block
+                        Column(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                        ) {
+                                Text(
+                                        text = "CONSISTENCY STREAK",
+                                        style =
+                                                MaterialTheme.typography.labelMedium.copy(
+                                                        letterSpacing = 1.5.sp,
+                                                        fontWeight =
+                                                                androidx.compose.ui.text.font
+                                                                        .FontWeight.Bold,
+                                                        fontSize = 11.sp
+                                                ),
+                                        color = MaterialTheme.colorScheme.secondary
+                                )
 
-                        // Streak Count
-                        Text(
-                                text = "${state.streakCount}",
-                                style = MaterialTheme.typography.displayLarge,
-                                color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                                text = "days",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                                Spacer(modifier = Modifier.height(16.dp))
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                                Text(
+                                        text = "${state.streakCount}",
+                                        style =
+                                                MaterialTheme.typography.displayLarge.copy(
+                                                        fontSize = 96.sp, // Visual hero
+                                                        fontWeight =
+                                                                androidx.compose.ui.text.font
+                                                                        .FontWeight.Bold
+                                                ),
+                                        color =
+                                                MaterialTheme.colorScheme
+                                                        .onBackground // Number usually high
+                                        // contrast
+                                        )
 
-                        // Status Text
-                        val statusText =
-                                if (state.isDoneToday) "Done for today ✓" else "Not marked today"
-                        Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                        )
+                                Text(
+                                        text = "days",
+                                        style =
+                                                MaterialTheme.typography.headlineSmall.copy(
+                                                        color = MaterialTheme.colorScheme.secondary,
+                                                        fontWeight =
+                                                                androidx.compose.ui.text.font
+                                                                        .FontWeight.Normal
+                                                )
+                                )
 
-                        Spacer(modifier = Modifier.height(48.dp))
+                                Spacer(modifier = Modifier.height(32.dp))
 
-                        // Mark Today Done Button
+                                val statusText =
+                                        if (state.isDoneToday) "Done for today ✓"
+                                        else "Not marked today"
+                                val statusColor =
+                                        if (state.isDoneToday)
+                                                uz.neopulsar.daymark.ui.theme.SuccessGreen
+                                        else MaterialTheme.colorScheme.secondary
+
+                                Text(
+                                        text = statusText,
+                                        style =
+                                                MaterialTheme.typography.bodyLarge.copy(
+                                                        fontWeight =
+                                                                androidx.compose.ui.text.font
+                                                                        .FontWeight.Medium
+                                                ),
+                                        color = statusColor
+                                )
+                        }
+
+                        // Bottom Actions
                         Button(
                                 onClick = {
                                         onIntent(DaymarkIntent.MarkTodayDoneTapped(LocalDate.now()))
                                 },
                                 enabled = !state.isDoneToday,
-                                modifier =
-                                        Modifier.fillMaxSize()
-                                                .weight(0.2f, fill = false) // Limit height slightly
+                                shape =
+                                        androidx.compose.foundation.shape.RoundedCornerShape(
+                                                50
+                                        ), // Pill shape
+                                modifier = Modifier.fillMaxWidth().height(56.dp)
                         ) {
                                 Text(
-                                        text = "Mark today done",
-                                        style = MaterialTheme.typography.titleMedium
-                                )
+                                        text =
+                                                if (state.isDoneToday) "Already marked"
+                                                else "Mark today done",
+                                        style =
+                                                MaterialTheme.typography.titleMedium.copy(
+                                                        fontWeight =
+                                                                androidx.compose.ui.text.font
+                                                                        .FontWeight.SemiBold
+                                                ),
+                                        // If disabled, the text color will be handled by default,
+                                        // but if enabled it uses onPrimary (White)
+                                        )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
                         // Reset Button
                         TextButton(onClick = { onIntent(DaymarkIntent.ResetTapped) }) {
-                                Text(text = "Reset", color = MaterialTheme.colorScheme.error)
+                                Text(
+                                        text = "Reset streak",
+                                        color =
+                                                MaterialTheme.colorScheme.onBackground.copy(
+                                                        alpha = 0.4f
+                                                ),
+                                        style = MaterialTheme.typography.bodyMedium
+                                )
                         }
 
                         if (state.showResetDialog) {
