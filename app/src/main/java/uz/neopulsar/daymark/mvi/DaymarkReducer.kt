@@ -45,16 +45,11 @@ object DaymarkReducer {
                 }
 
                 val newStreak =
-                        when {
-                            state.lastCompletedDate == null -> 1
-
-                            // If last completion was yesterday, increment
-                            state.lastCompletedDate == intent.currentDate.minusDays(1) ->
-                                    state.streakCount + 1
-
-                            // If gap > 1 day (e.g. yesterday missing), reset to 1
-                            else -> 1
-                        }
+                        calculateNewStreak(
+                                previousStreak = state.streakCount,
+                                lastCompletedDate = state.lastCompletedDate,
+                                currentDate = intent.currentDate
+                        )
 
                 state.copy(
                         streakCount = newStreak,
@@ -93,5 +88,23 @@ object DaymarkReducer {
                 state.copy(errorMessage = null)
             }
         }
+    }
+
+    /** Pure function to calculate the new streak based on dates. */
+    fun calculateNewStreak(
+            previousStreak: Int,
+            lastCompletedDate: java.time.LocalDate?,
+            currentDate: java.time.LocalDate
+    ): Int {
+        if (lastCompletedDate == currentDate) {
+            return previousStreak
+        }
+        if (lastCompletedDate == null) {
+            return 1
+        }
+        if (lastCompletedDate == currentDate.minusDays(1)) {
+            return previousStreak + 1
+        }
+        return 1
     }
 }
