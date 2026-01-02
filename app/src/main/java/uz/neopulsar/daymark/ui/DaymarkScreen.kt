@@ -1,0 +1,51 @@
+package uz.neopulsar.daymark.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import uz.neopulsar.daymark.mvi.DaymarkIntent
+import uz.neopulsar.daymark.mvi.DaymarkState
+import uz.neopulsar.daymark.ui.theme.DaymarkTheme
+
+@Composable
+fun DaymarkScreen(viewModel: DaymarkViewModel = viewModel()) {
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(Unit) { viewModel.processIntent(DaymarkIntent.AppLaunched) }
+
+    DaymarkContent(state = state)
+}
+
+@Composable
+fun DaymarkContent(state: DaymarkState) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                    text = "Daymark",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = "${state.dayCount} days", style = MaterialTheme.typography.displayLarge)
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DaymarkScreenPreview() {
+    DaymarkTheme { DaymarkContent(state = DaymarkState(dayCount = 0)) }
+}
