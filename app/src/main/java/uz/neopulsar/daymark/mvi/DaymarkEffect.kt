@@ -1,5 +1,6 @@
 package uz.neopulsar.daymark.mvi
 
 sealed interface DaymarkEffect {
-    // Placeholder for future side effects (e.g., navigation, toast)
+    data object None : DaymarkEffect
+    data object PersistStateRequested : DaymarkEffect
 }

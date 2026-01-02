@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
 import uz.neopulsar.daymark.mvi.DaymarkIntent
 import uz.neopulsar.daymark.mvi.DaymarkState
 import uz.neopulsar.daymark.ui.theme.DaymarkTheme
@@ -24,7 +25,7 @@ import uz.neopulsar.daymark.ui.theme.DaymarkTheme
 fun DaymarkScreen(viewModel: DaymarkViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
 
-    LaunchedEffect(Unit) { viewModel.processIntent(DaymarkIntent.AppLaunched) }
+    LaunchedEffect(Unit) { viewModel.processIntent(DaymarkIntent.AppLaunched(LocalDate.now())) }
 
     DaymarkContent(state = state)
 }
@@ -34,12 +35,12 @@ fun DaymarkContent(state: DaymarkState) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                    text = "Daymark",
+                    text = state.habitTitle,
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(16.dp))
-            Text(text = "${state.dayCount} days", style = MaterialTheme.typography.displayLarge)
+            Text(text = "${state.streakCount} days", style = MaterialTheme.typography.displayLarge)
         }
     }
 }
@@ -47,5 +48,5 @@ fun DaymarkContent(state: DaymarkState) {
 @Preview(showBackground = true)
 @Composable
 private fun DaymarkScreenPreview() {
-    DaymarkTheme { DaymarkContent(state = DaymarkState(dayCount = 0)) }
+    DaymarkTheme { DaymarkContent(state = DaymarkState(streakCount = 5, habitTitle = "Run 5k")) }
 }
