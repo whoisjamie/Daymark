@@ -22,10 +22,16 @@ import uz.neopulsar.daymark.mvi.DaymarkState
 import uz.neopulsar.daymark.ui.theme.DaymarkTheme
 
 @Composable
-fun DaymarkScreen(viewModel: DaymarkViewModel = viewModel()) {
+fun DaymarkScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val viewModel: DaymarkViewModel = viewModel(factory = DaymarkViewModel.provideFactory(context))
+
     val state by viewModel.state.collectAsState()
 
-    LaunchedEffect(Unit) { viewModel.processIntent(DaymarkIntent.AppLaunched(LocalDate.now())) }
+    LaunchedEffect(Unit) {
+        // AppLaunched triggers the load-from-disk flow in ViewModel
+        viewModel.processIntent(DaymarkIntent.AppLaunched(LocalDate.now()))
+    }
 
     DaymarkContent(state = state)
 }

@@ -9,15 +9,31 @@ object DaymarkReducer {
     fun reduce(state: DaymarkState, intent: DaymarkIntent): DaymarkState {
         return when (intent) {
             is DaymarkIntent.AppLaunched -> {
+                // We do nothing to the state here, just wait for LoadPersisted effect to trigger
+                // StateLoaded.
+                // The ViewModel will dispatch LoadPersisted when it sees this intent (or we could
+                // store currentDate if needed,
+                // but simpler to pass it through effects).
+                state
+            }
+            is DaymarkIntent.StateLoaded -> {
+                val p = intent.persisted
                 val isDoneToday =
-                        if (state.lastCompletedDate != null) {
-                            state.lastCompletedDate == intent.currentDate
+                        if (p.lastCompletedDate != null) {
+                            p.lastCompletedDate == intent.currentDate
                         } else {
                             false
                         }
-                // We do NOT auto-reset streak here as per requirements.
-                // Just update visual readiness (isDoneToday).
-                state.copy(isDoneToday = isDoneToday)
+
+                state.copy(
+                        habitTitle = p.habitTitle,
+                        streakCount = p.streakCount,
+                        lastCompletedDate = p.lastCompletedDate,
+                        whyStarted = p.whyStarted,
+                        reminderEnabled = p.reminderEnabled,
+                        reminderTime = p.reminderTime,
+                        isDoneToday = isDoneToday
+                )
             }
             is DaymarkIntent.HabitTitleChanged -> {
                 state.copy(habitTitle = intent.newTitle)
