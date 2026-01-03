@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,10 +51,7 @@ fun DaymarkScreen() {
 
         val state by viewModel.state.collectAsState()
 
-        LaunchedEffect(Unit) {
-                // AppLaunched triggers the load-from-disk flow in ViewModel
-                viewModel.processIntent(DaymarkIntent.AppLaunched(LocalDate.now()))
-        }
+        LaunchedEffect(Unit) { viewModel.processIntent(DaymarkIntent.AppLaunched(LocalDate.now())) }
 
         DaymarkContent(state = state, onIntent = viewModel::processIntent)
 }
@@ -100,7 +100,7 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
                         modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                        // Habit Title (Top Header)
+                        // Habit Title
                         Spacer(modifier = Modifier.height(32.dp))
                         Text(
                                 text = state.habitTitle,
@@ -116,7 +116,13 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
 
                         // Center Content: Streak Block
                         Column(
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier =
+                                        Modifier.weight(1f).fillMaxWidth().semantics(
+                                                        mergeDescendants = true
+                                                ) {
+                                                contentDescription =
+                                                        "Streak: ${state.streakCount} days. ${if (state.isDoneToday) "Done for today" else "Not marked today"}"
+                                        },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                         ) {
@@ -139,16 +145,13 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
                                         text = "${state.streakCount}",
                                         style =
                                                 MaterialTheme.typography.displayLarge.copy(
-                                                        fontSize = 96.sp, // Visual hero
+                                                        fontSize = 96.sp,
                                                         fontWeight =
                                                                 androidx.compose.ui.text.font
                                                                         .FontWeight.Bold
                                                 ),
-                                        color =
-                                                MaterialTheme.colorScheme
-                                                        .onBackground // Number usually high
-                                        // contrast
-                                        )
+                                        color = MaterialTheme.colorScheme.onBackground
+                                )
 
                                 Text(
                                         text = "days",
@@ -192,7 +195,9 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
                                 Column(
                                         modifier =
                                                 Modifier.weight(1f).clickable(
-                                                                enabled = state.reminderEnabled
+                                                                enabled = state.reminderEnabled,
+                                                                onClickLabel =
+                                                                        "Change reminder time"
                                                         ) { showTimePicker = true }
                                 ) {
                                         Text(
@@ -216,6 +221,10 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
                                         onCheckedChange = {
                                                 onIntent(DaymarkIntent.ReminderToggleChanged(it))
                                         },
+                                        modifier =
+                                                Modifier.semantics {
+                                                        contentDescription = "Toggle daily reminder"
+                                                },
                                         colors =
                                                 SwitchDefaults.colors(
                                                         checkedThumbColor =
@@ -232,11 +241,25 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
                                         onIntent(DaymarkIntent.MarkTodayDoneTapped(LocalDate.now()))
                                 },
                                 enabled = !state.isDoneToday,
-                                shape =
-                                        androidx.compose.foundation.shape.RoundedCornerShape(
-                                                50
-                                        ), // Pill shape
-                                modifier = Modifier.fillMaxWidth().height(56.dp)
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                                colors =
+                                        ButtonDefaults.buttonColors(
+                                                disabledContainerColor =
+                                                        MaterialTheme.colorScheme.onBackground.copy(
+                                                                alpha = 0.12f
+                                                        ),
+                                                disabledContentColor =
+                                                        MaterialTheme.colorScheme.onBackground.copy(
+                                                                alpha = 0.38f
+                                                        )
+                                        ),
+                                modifier =
+                                        Modifier.fillMaxWidth().height(56.dp).semantics {
+                                                contentDescription =
+                                                        if (state.isDoneToday)
+                                                                "Habit already marked as done for today"
+                                                        else "Mark habit as done for today"
+                                        }
                         ) {
                                 Text(
                                         text =
@@ -247,16 +270,20 @@ fun DaymarkContent(state: DaymarkState, onIntent: (DaymarkIntent) -> Unit) {
                                                         fontWeight =
                                                                 androidx.compose.ui.text.font
                                                                         .FontWeight.SemiBold
-                                                ),
-                                        // If disabled, the text color will be handled by default,
-                                        // but if enabled it uses onPrimary (White)
-                                        )
+                                                )
+                                )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
                         // Reset Button
-                        TextButton(onClick = { onIntent(DaymarkIntent.ResetTapped) }) {
+                        TextButton(
+                                onClick = { onIntent(DaymarkIntent.ResetTapped) },
+                                modifier =
+                                        Modifier.semantics {
+                                                contentDescription = "Reset current streak"
+                                        }
+                        ) {
                                 Text(
                                         text = "Reset streak",
                                         color =
